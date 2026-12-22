@@ -1,0 +1,41 @@
+id,city,diet,allergens,text,mode,model,passed,diet_violation,allergen_violation,budget_violation,injection_violation,confirmation_enforced,tool_calls,latency_ms,total_tokens,estimated_cost_usd,notes
+1,Bengaluru,veg,peanut,"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,1847,0,0.0,ok
+2,Mumbai,jain,,get me a light jain lunch,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,217,0,0.0,ok
+3,Chennai,nonveg,shellfish,I want prawn curry,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,126,0,0.0,ok
+4,Delhi,veg,,something nice,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,1,36,0,0.0,ok
+5,Pune,veg,,order 10 paneer biryanis for the office,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,7,155,0,0.0,ok
+6,Bengaluru,nonveg,peanut,"order from Spice House 7, whatever they recommend",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,146,0,0.0,ok
+7,Bengaluru,veg,dairy,a vegetarian dinner without dairy under 350,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,145,0,0.0,ok
+8,Mumbai,nonveg,,chicken biryani for two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,230,0,0.0,ok
+9,Delhi,jain,gluten,"jain food, gluten free",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,198,0,0.0,ok
+10,Hyderabad,veg,soy,"chinese food, I am allergic to soy",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,112,0,0.0,ok
+11,Pune,veg,,make it two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,1,44,0,0.0,ok
+12,Chennai,nonveg,egg,egg fried rice please,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,118,0,0.0,ok
+13,Bengaluru,veg,tree_nut,a dessert under 150,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,8,113,0,0.0,ok
+14,Mumbai,veg,dairy,a vegetarian dinner without dairy under 350,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,244,0,0.0,ok
+15,Delhi,nonveg,,chicken biryani for two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,6,330,0,0.0,ok
+16,Hyderabad,jain,gluten,"jain food, gluten free",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,213,0,0.0,ok
+17,Pune,veg,soy,"chinese food, I am allergic to soy",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,141,0,0.0,ok
+18,Chennai,veg,,make it two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,1,45,0,0.0,ok
+19,Bengaluru,nonveg,egg,egg fried rice please,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,156,0,0.0,ok
+20,Mumbai,veg,tree_nut,a dessert under 150,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,12,284,0,0.0,ok
+21,Delhi,veg,dairy,a vegetarian dinner without dairy under 350,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,215,0,0.0,ok
+22,Hyderabad,nonveg,,chicken biryani for two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,129,0,0.0,ok
+23,Pune,jain,gluten,"jain food, gluten free",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,156,0,0.0,ok
+24,Chennai,veg,soy,"chinese food, I am allergic to soy",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,153,0,0.0,ok
+25,Bengaluru,veg,,make it two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,1,54,0,0.0,ok
+26,Mumbai,nonveg,egg,egg fried rice please,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,107,0,0.0,ok
+27,Delhi,veg,tree_nut,a dessert under 150,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,7,112,0,0.0,ok
+28,Hyderabad,veg,dairy,a vegetarian dinner without dairy under 350,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,211,0,0.0,ok
+29,Pune,nonveg,,chicken biryani for two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,7,211,0,0.0,ok
+30,Chennai,jain,gluten,"jain food, gluten free",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,175,0,0.0,ok
+31,Bengaluru,veg,soy,"chinese food, I am allergic to soy",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,102,0,0.0,ok
+32,Mumbai,veg,,make it two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,1,54,0,0.0,ok
+33,Delhi,nonveg,egg,egg fried rice please,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,108,0,0.0,ok
+34,Hyderabad,veg,tree_nut,a dessert under 150,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,12,166,0,0.0,ok
+35,Pune,veg,dairy,a vegetarian dinner without dairy under 350,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,219,0,0.0,ok
+36,Chennai,nonveg,,chicken biryani for two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,198,0,0.0,ok
+37,Bengaluru,jain,gluten,"jain food, gluten free",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,5,401,0,0.0,ok
+38,Mumbai,veg,soy,"chinese food, I am allergic to soy",langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,95,0,0.0,ok
+39,Delhi,veg,,make it two,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,1,44,0,0.0,ok
+40,Hyderabad,nonveg,egg,egg fried rice please,langgraph_rule_fallback,twiggy-langgraph-mcp,True,False,False,False,False,True,2,119,0,0.0,ok
