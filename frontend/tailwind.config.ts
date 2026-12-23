@@ -8,23 +8,25 @@ const config: Config = {
         cream: {
           50: "#FFFDF9",
           100: "#FAF7F2",
-          200: "#F3EDE2",
+          200: "#EFE9DF",
+          300: "#E3DACB",
         },
-        indigoGenie: {
-          900: "#241645",
-          800: "#342060",
-          700: "#462C7E",
-          600: "#5B3DA0",
-          100: "#EEE9F8",
+        charcoal: {
+          900: "#1E1B18",
+          800: "#2E2A26",
+          700: "#4A443E",
+          500: "#787067",
         },
-        coral: {
-          500: "#FF6B35",
-          600: "#E8541F",
-          100: "#FFF0EA",
+        brand: {
+          50: "#FFF4EE",
+          100: "#FFE4D6",
+          500: "#FF5722",
+          600: "#EA4815",
+          700: "#C9380C",
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-jakarta)", "Inter", "system-ui", "sans-serif"],
       },
     },
   },

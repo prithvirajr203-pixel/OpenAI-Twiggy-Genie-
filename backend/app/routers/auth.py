@@ -22,7 +22,7 @@ from backend.app.security import (
     revoke_token,
     verify_password,
 )
-from backend.app.services.eta import get_city_center
+from backend.app.services.eta import get_city_center, resolve_city_from_coords
 from backend.app.services.guardrails import normalize_allergens, normalize_diet
 
 router = APIRouter(tags=["auth"])
@@ -112,6 +112,22 @@ def update_profile(
         lat, lng = get_city_center(user.city)
         user.delivery_lat = lat
         user.delivery_lng = lng
+    if payload.delivery_lat is not None and payload.delivery_lng is not None:
+        resolved_city, dist_km = resolve_city_from_coords(payload.delivery_lat, payload.delivery_lng)
+        if not resolved_city:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Coordinates ({payload.delivery_lat:.4f}, {payload.delivery_lng:.4f}) are ~{dist_km} km from the nearest "
+                    "Twiggy Genie city. Please select one of: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune."
+                ),
+            )
+        user.delivery_lat = payload.delivery_lat
+        user.delivery_lng = payload.delivery_lng
+        if payload.city is None:
+            user.city = resolved_city
+            if payload.delivery_address is None:
+                user.delivery_address = f"Current GPS Location, {resolved_city}"
     if payload.diet is not None:
         user.diet = normalize_diet(payload.diet)
     if payload.allergens is not None:

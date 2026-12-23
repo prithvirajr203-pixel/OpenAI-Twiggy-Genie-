@@ -22,6 +22,15 @@ CITY_CENTERS: Dict[str, Tuple[float, float]] = {
     "pune": (18.5204, 73.8567),
 }
 
+CITY_DISPLAY_NAMES: Dict[str, str] = {
+    "bengaluru": "Bengaluru",
+    "mumbai": "Mumbai",
+    "delhi": "Delhi",
+    "hyderabad": "Hyderabad",
+    "chennai": "Chennai",
+    "pune": "Pune",
+}
+
 BASE_DISPATCH_MINUTES = 5
 MINUTES_PER_KM = 2.8  # ~21 km/h urban scooter speed
 ROAD_WINDING_FACTOR = 1.25  # approximate road distance vs straight-line distance
@@ -32,6 +41,24 @@ def get_city_center(city: Optional[str]) -> Tuple[float, float]:
         return CITY_CENTERS["bengaluru"]
     key = city.strip().lower()
     return CITY_CENTERS.get(key, CITY_CENTERS["bengaluru"])
+
+
+def resolve_city_from_coords(
+    lat: float,
+    lng: float,
+    max_km: float = 150.0,
+) -> Tuple[Optional[str], float]:
+    """Map GPS coordinates to the nearest supported operating city within max_km."""
+    best_city: Optional[str] = None
+    best_dist = float("inf")
+    for key, (clat, clng) in CITY_CENTERS.items():
+        d = haversine_km(lat, lng, clat, clng)
+        if d < best_dist:
+            best_dist = d
+            best_city = CITY_DISPLAY_NAMES[key]
+    if best_dist <= max_km:
+        return best_city, round(best_dist, 2)
+    return None, round(best_dist, 2)
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:

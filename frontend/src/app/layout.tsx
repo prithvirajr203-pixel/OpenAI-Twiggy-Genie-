@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Twiggy Genie — Your Intelligent Food Ordering Agent",
+  title: "Twiggy Genie — Discover Delicious Food, Delivered Smarter",
   description:
-    "AI-powered food ordering across 6 Indian cities with dietary, allergen, and confirmation guardrails powered by MCP.",
+    "Food Go-inspired AI food delivery platform across 6 Indian cities with MCP tools and dietary safety guardrails.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="antialiased bg-cream-100 text-indigoGenie-900">{children}</body>
+      <body className="font-sans antialiased bg-cream-100 text-charcoal-900">{children}</body>
     </html>
   );
 }

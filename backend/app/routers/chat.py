@@ -10,6 +10,7 @@ from backend.app.deps import get_current_user
 from backend.app.models import ChatMessage, ChatSession, User, UserPreferenceMemory
 from backend.app.schemas import ChatRequest, MemoryUpsertRequest
 from backend.app.security import generate_session_id
+from backend.app.services import commerce
 from backend.app.services.agent import run_genie_agent
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -72,6 +73,20 @@ def chat_stream(payload: ChatRequest, user: User = Depends(get_current_user)):
                 yield f"event: error\ndata: {json.dumps({'message': 'User not found'})}\n\n"
                 return
 
+            # Synchronize active frontend location selection if provided
+            if payload.delivery_lat is not None and payload.delivery_lng is not None:
+                from backend.app.services.eta import resolve_city_from_coords
+                resolved, _ = resolve_city_from_coords(payload.delivery_lat, payload.delivery_lng)
+                if resolved:
+                    u.delivery_lat = payload.delivery_lat
+                    u.delivery_lng = payload.delivery_lng
+                    if not payload.city:
+                        u.city = resolved
+                    db.commit()
+            elif payload.city is not None and payload.city.strip():
+                u.city = payload.city.strip()
+                db.commit()
+
             if session_id:
                 session = db.query(ChatSession).filter(ChatSession.id == session_id, ChatSession.user_id == u.id).first()
             else:
@@ -115,7 +130,8 @@ def chat_stream(payload: ChatRequest, user: User = Depends(get_current_user)):
             )
             db.commit()
 
-            yield f"event: done\ndata: {json.dumps({'session_id': session.id, 'mode': result.get('mode'), 'model': result.get('model_name'), 'latency_ms': result.get('latency_ms'), 'tool_events': result.get('tool_events', []), 'recommended_restaurants': result.get('recommended_restaurants', []), 'recommended_dishes': result.get('recommended_dishes', []), 'pending_confirmation': result.get('pending_confirmation')})}\n\n"
+            live_cart = commerce.view_cart(db, u)
+            yield f"event: done\ndata: {json.dumps({'session_id': session.id, 'mode': result.get('mode'), 'model': result.get('model_name'), 'latency_ms': result.get('latency_ms'), 'tool_events': result.get('tool_events', []), 'recommended_restaurants': result.get('recommended_restaurants', []), 'recommended_dishes': result.get('recommended_dishes', []), 'pending_confirmation': result.get('pending_confirmation'), 'cart': live_cart})}\n\n"
         finally:
             db.close()
 

@@ -159,11 +159,16 @@ def preview_order() -> Dict[str, Any]:
 
 
 @mcp_server.tool()
-def place_order(confirmation_id: str) -> Dict[str, Any]:
+def place_order(confirmation_id: str, high_value_acknowledged: bool = False) -> Dict[str, Any]:
     """Place the order using a valid, unexpired, single-use confirmation_id returned by preview_order."""
     db, user = _with_user_db()
     try:
-        order = commerce.place_order(db=db, user=user, confirmation_id=confirmation_id, high_value_acknowledged=False)
+        order = commerce.place_order(
+            db=db,
+            user=user,
+            confirmation_id=confirmation_id,
+            high_value_acknowledged=bool(high_value_acknowledged),
+        )
         return {"ok": True, **order}
     except commerce.CommerceError as exc:
         return _err(exc)

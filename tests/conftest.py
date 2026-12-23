@@ -9,8 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-# Use isolated test settings before importing app
-os.environ.setdefault("SIMULATOR_ENABLED", "false")
+# Isolated test database & disabled background simulator so tests never touch production/dev data
+TEST_DB_PATH = ROOT / "test_twiggy_genie.db"
+os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH.as_posix()}"
+os.environ["SIMULATOR_ENABLED"] = "false"
 
 from backend.app.database import Base, SessionLocal, engine
 from backend.app.main import app
@@ -20,13 +22,22 @@ from scripts.seed_db import seed
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_db():
+    if TEST_DB_PATH.exists():
+        TEST_DB_PATH.unlink()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         if db.query(Restaurant).count() < 120:
-            seed()
+            seed(create_demo_user=True)
     finally:
         db.close()
+    yield
+    engine.dispose()
+    if TEST_DB_PATH.exists():
+        try:
+            TEST_DB_PATH.unlink()
+        except OSError:
+            pass
 
 
 @pytest.fixture(scope="session")

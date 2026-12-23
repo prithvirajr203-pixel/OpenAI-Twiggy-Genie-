@@ -68,6 +68,8 @@ class ProfileResponse(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     delivery_address: Optional[str] = Field(default=None, max_length=500)
+    delivery_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    delivery_lng: Optional[float] = Field(default=None, ge=-180, le=180)
     city: Optional[str] = Field(default=None, max_length=80)
     diet: Optional[str] = None
     allergens: Optional[List[str]] = None
@@ -112,6 +114,9 @@ class OrderCancelRequest(BaseModel):
 class ChatRequest(BaseModel):
     session_id: Optional[str] = None
     message: str = Field(..., min_length=1, max_length=4000)
+    city: Optional[str] = Field(default=None, max_length=80)
+    delivery_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    delivery_lng: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
 class MemoryUpsertRequest(BaseModel):

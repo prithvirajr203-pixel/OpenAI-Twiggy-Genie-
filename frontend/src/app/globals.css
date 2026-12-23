@@ -8,12 +8,11 @@
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
   background: #faf7f2;
-  color: #1f1730;
+  color: #1e1b18;
 }
 
-/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -22,9 +21,9 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #dfd7cb;
+  background: #ddd4c7;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c8bdd0;
+  background: #c7bba9;
 }

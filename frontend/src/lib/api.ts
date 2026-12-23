@@ -6,6 +6,8 @@ export interface UserProfile {
   name: string;
   email: string;
   delivery_address: string;
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
   city: string;
   diet: "veg" | "jain" | "eggetarian" | "nonveg";
   allergens: string[];
@@ -211,6 +213,30 @@ export const api = {
       await fetch(`${API_URL}/api/restaurants?${q.toString()}`, { headers: authHeaders(token) })
     );
   },
+  async searchRestaurants(
+    token?: string | null,
+    params?: {
+      city?: string;
+      cuisine?: string;
+      diet?: string;
+      q?: string;
+      max_price?: number;
+      only_open?: boolean;
+      limit?: number;
+    }
+  ) {
+    const q = new URLSearchParams();
+    if (params?.city) q.set("city", params.city);
+    if (params?.cuisine) q.set("cuisine", params.cuisine);
+    if (params?.diet) q.set("diet", params.diet);
+    if (params?.q) q.set("q", params.q);
+    if (params?.max_price !== undefined) q.set("max_price", String(params.max_price));
+    if (params?.only_open) q.set("only_open", "true");
+    if (params?.limit) q.set("limit", String(params.limit));
+    return parseResp<{ count: number; restaurants: Restaurant[] }>(
+      await fetch(`${API_URL}/api/restaurants/search?${q.toString()}`, { headers: authHeaders(token) })
+    );
+  },
   async getMenu(token: string, restaurantId: string) {
     return parseResp<{ restaurant: Restaurant; dishes: Dish[] }>(
       await fetch(`${API_URL}/api/restaurants/${restaurantId}/menu`, {
@@ -292,6 +318,15 @@ export const api = {
   async listSessions(token: string) {
     return parseResp<{ sessions: ChatSessionSummary[] }>(
       await fetch(`${API_URL}/api/chat/sessions`, { headers: authHeaders(token) })
+    );
+  },
+  async getSession(token: string, sessionId: string) {
+    return parseResp<{
+      id: string;
+      title: string;
+      messages: { id: number; role: "user" | "assistant"; content: string; tool_calls: ToolEvent[] }[];
+    }>(
+      await fetch(`${API_URL}/api/chat/sessions/${sessionId}`, { headers: authHeaders(token) })
     );
   },
   async listMemories(token: string) {

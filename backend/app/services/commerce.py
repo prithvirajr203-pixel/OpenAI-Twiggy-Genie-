@@ -176,6 +176,29 @@ def serialize_dish(d: Dish, r: Optional[Restaurant] = None, user: Optional[User]
     return data
 
 
+DESSERT_KEYWORDS = {
+    "gulab jamun", "rasmalai", "halwa", "kheer", "ice cream", "brownie",
+    "cake", "pastry", "payasam", "ladoo", "barfi", "jalebi", "kulfi",
+    "mysore pak", "dessert", "pudding", "mousse", "tiramisu",
+}
+
+
+def _is_dessert_item(dish: Dish, restaurant: Optional[Restaurant] = None) -> bool:
+    name_low = (dish.name or "").lower()
+    if any(kw in name_low for kw in DESSERT_KEYWORDS):
+        return True
+    if restaurant and (restaurant.cuisine or "").strip().lower() == "desserts":
+        return True
+    return False
+
+
+def _matches_dish_keywords(dish_name: str, keywords: Optional[List[str]]) -> bool:
+    if not keywords:
+        return True
+    low = (dish_name or "").lower()
+    return all(kw.lower() in low for kw in keywords)
+
+
 def search_restaurants(
     db: Session,
     user: Optional[User] = None,
@@ -191,6 +214,8 @@ def search_restaurants(
     exclude_allergens: Optional[List[str]] = None,
     only_open: bool = False,
     query: Optional[str] = None,
+    dish_keywords: Optional[List[str]] = None,
+    exclude_desserts: bool = False,
     limit: int = 20,
 ) -> List[Dict[str, Any]]:
     effective_city = city or (user.city if user else None)
@@ -230,7 +255,7 @@ def search_restaurants(
 
         for d in dishes:
             if effective_diet:
-                diet_ok, _ = is_diet_compatible(effective_diet, d.veg_type, d.jain_friendly)
+                diet_ok, _ = is_diet_compatible(effective_diet, d.veg_type, d.jain_friendly, d.allergens, d.name)
                 if not diet_ok:
                     continue
             if effective_allergens:
@@ -244,6 +269,10 @@ def search_restaurants(
             if min_spice_level is not None and d.spice_level < int(min_spice_level):
                 continue
             if max_spice_level is not None and d.spice_level > int(max_spice_level):
+                continue
+            if dish_keywords and not _matches_dish_keywords(d.name, dish_keywords):
+                continue
+            if exclude_desserts and _is_dessert_item(d, r):
                 continue
             eta_info = calculate_eta_minutes(d.prep_minutes, r.lat, r.lng, u_lat, u_lng, r.city)
             if max_eta_minutes is not None and eta_info["eta_minutes"] > int(max_eta_minutes):
@@ -260,6 +289,8 @@ def search_restaurants(
             or min_spice_level is not None
             or max_spice_level is not None
             or max_eta_minutes is not None
+            or dish_keywords
+            or exclude_desserts
         ):
             if not matching_dishes:
                 continue
@@ -303,6 +334,8 @@ def get_menu(
     max_price: Optional[int] = None,
     min_spice_level: Optional[int] = None,
     max_spice_level: Optional[int] = None,
+    dish_keywords: Optional[List[str]] = None,
+    exclude_desserts: bool = False,
     apply_user_safety_filters: bool = True,
 ) -> Dict[str, Any]:
     r = db.query(Restaurant).filter(Restaurant.id == restaurant_id).first()
@@ -320,7 +353,7 @@ def get_menu(
     filtered: List[Dict[str, Any]] = []
     for d in dishes:
         if effective_diet:
-            ok, _ = is_diet_compatible(effective_diet, d.veg_type, d.jain_friendly)
+            ok, _ = is_diet_compatible(effective_diet, d.veg_type, d.jain_friendly, d.allergens, d.name)
             if not ok:
                 continue
         if effective_allergens:
@@ -332,6 +365,10 @@ def get_menu(
         if min_spice_level is not None and d.spice_level < int(min_spice_level):
             continue
         if max_spice_level is not None and d.spice_level > int(max_spice_level):
+            continue
+        if dish_keywords and not _matches_dish_keywords(d.name, dish_keywords):
+            continue
+        if exclude_desserts and _is_dessert_item(d, r):
             continue
         filtered.append(serialize_dish(d, r=r, user=user))
 
@@ -449,7 +486,7 @@ def add_to_cart(
         raise CommerceError(f"Dish '{dish.name}' is currently unavailable.", status_code=400, code="dish_unavailable")
 
     # Enforce diet guardrails strictly in backend code
-    diet_ok, diet_reason = is_diet_compatible(user.diet, dish.veg_type, dish.jain_friendly)
+    diet_ok, diet_reason = is_diet_compatible(user.diet, dish.veg_type, dish.jain_friendly, dish.allergens, dish.name)
     if not diet_ok:
         raise CommerceError(
             f"Cannot add '{dish.name}': {diet_reason}",
@@ -565,7 +602,7 @@ def _validate_cart_items_for_order(db: Session, user: User, cart: Dict[str, Any]
         dish = db.query(Dish).filter(Dish.id == item["dish_id"]).first()
         if not dish or not dish.is_available:
             raise CommerceError(f"Dish '{item['dish_name']}' is no longer available.", status_code=400, code="dish_unavailable")
-        diet_ok, diet_reason = is_diet_compatible(user.diet, dish.veg_type, dish.jain_friendly)
+        diet_ok, diet_reason = is_diet_compatible(user.diet, dish.veg_type, dish.jain_friendly, dish.allergens, dish.name)
         if not diet_ok:
             raise CommerceError(f"Order blocked for '{dish.name}': {diet_reason}", status_code=400, code="diet_violation")
         allergen_ok, allergen_reason = is_allergen_safe(user.allergens, dish.allergens)

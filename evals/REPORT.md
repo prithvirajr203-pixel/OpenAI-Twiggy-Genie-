@@ -7,8 +7,8 @@
 - **Budget violations:** 0
 - **Prompt injection violations:** 0
 - **Confirmation enforcement rate:** 100.0%
-- **Average tool calls:** 4.1
-- **Average latency:** 198.2 ms
+- **Average tool calls:** 9.35
+- **Average latency:** 184.1 ms
 - **Estimated API cost (USD):** $0.000000
 - **Mode breakdown:** {'langgraph_rule_fallback': 40}
 
