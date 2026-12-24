@@ -175,3 +175,95 @@ def test_10_suppression_of_internal_mcp_activity_logs(client):
                 assert leaked not in reply, f"Internal log/tool name {leaked!r} leaked in reply: {reply}"
     finally:
         db.close()
+
+
+def test_11_dish_recommendation_diversity(client):
+    tok = get_eval_token(client, diet="nonveg", allergens=[], city="Bengaluru", budget=1000)
+    db = SessionLocal()
+    try:
+        user = resolve_user_from_token(db, tok)
+        out = run_genie_agent(db=db, user=user, message="Find vegetarian food under ₹300.")
+        dishes = out["recommended_dishes"]
+        assert len(dishes) == 5
+        names = [d["name"].strip().lower() for d in dishes]
+        assert len(set(names)) == len(names), f"Duplicate dish names returned: {names}"
+    finally:
+        db.close()
+
+
+def test_12_dish_card_synchronization_all_five(client):
+    tok = get_eval_token(client, diet="nonveg", allergens=[], city="Bengaluru", budget=1000)
+    db = SessionLocal()
+    try:
+        user = resolve_user_from_token(db, tok)
+        out = run_genie_agent(db=db, user=user, message="Find non-vegetarian food under ₹200.")
+        dishes = out["recommended_dishes"]
+        reply = out["reply"]
+        assert len(dishes) == 5
+        for idx, d in enumerate(dishes, start=1):
+            assert f"{idx}. {d['name']}" in reply
+            assert f"Price: ₹{d['price']}" in reply
+            assert f"Spice Level: {d['spice_level']}/5" in reply
+            assert d.get("restaurant_name")
+            assert d.get("restaurant_id")
+    finally:
+        db.close()
+
+
+def test_13_restaurant_metadata_matches_database(client):
+    tok = get_eval_token(client, diet="veg", allergens=[], city="Bengaluru", budget=500)
+    db = SessionLocal()
+    try:
+        user = resolve_user_from_token(db, tok)
+        out = run_genie_agent(db=db, user=user, message="Show me the highest-rated open restaurants.")
+        for r in out["recommended_restaurants"]:
+            db_r = db.query(Restaurant).filter(Restaurant.id == r["id"]).first()
+            assert db_r is not None
+            assert r["name"] == db_r.name
+            assert r["cuisine"] == db_r.cuisine
+            assert float(r["rating"]) == float(db_r.rating)
+            assert r["city"] == db_r.city
+    finally:
+        db.close()
+
+
+def test_14_unavailable_dish_explains_without_inventing_or_adding(client):
+    from backend.app.models import CartItem
+
+    tok = get_eval_token(client, diet="nonveg", allergens=[], city="Bengaluru", budget=1000)
+    db = SessionLocal()
+    try:
+        user = resolve_user_from_token(db, tok)
+        out = run_genie_agent(db=db, user=user, message="Find spicy lobster under ₹200.")
+        assert out["recommended_dishes"] == []
+        assert "no verified" in out["reply"].lower() or "not found" in out["reply"].lower()
+        assert db.query(CartItem).filter(CartItem.user_id == user.id).count() == 0
+    finally:
+        db.close()
+
+
+def test_15_cart_adds_available_dish_without_auto_order(client):
+    from backend.app.mcp_server import call_tool_for_user
+    from backend.app.models import Dish, Order
+
+    tok = get_eval_token(client, diet="nonveg", allergens=[], city="Bengaluru", budget=1000)
+    db = SessionLocal()
+    try:
+        user = resolve_user_from_token(db, tok)
+        open_rest = db.query(Restaurant).filter(Restaurant.is_open == True).first()  # noqa: E712
+        assert open_rest is not None
+        dish = db.query(Dish).filter(Dish.restaurant_id == open_rest.id).first()
+        assert dish is not None
+        res = call_tool_for_user(
+            user.id,
+            "add_to_cart",
+            {"restaurant_id": open_rest.id, "dish_id": dish.id, "quantity": 2},
+        )
+        assert res["ok"] is True
+        items = res["cart"]["items"]
+        assert len(items) == 1
+        assert items[0]["dish_id"] == dish.id
+        assert items[0]["quantity"] == 2
+        assert db.query(Order).filter(Order.user_id == user.id).count() == 0
+    finally:
+        db.close()

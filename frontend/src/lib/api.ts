@@ -34,6 +34,8 @@ export interface Restaurant {
 export interface Dish {
   id: string;
   restaurant_id: string;
+  restaurant_name?: string;
+  restaurant_rating?: number;
   name: string;
   veg_type: string | null;
   jain_friendly: boolean | null;

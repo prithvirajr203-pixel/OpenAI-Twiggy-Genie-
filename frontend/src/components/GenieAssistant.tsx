@@ -6,11 +6,6 @@ import {
   X,
   Send,
   Loader2,
-  Terminal,
-  ChevronDown,
-  ChevronUp,
-  CheckCircle2,
-  AlertCircle,
   Plus,
   RotateCcw,
 } from "lucide-react";
@@ -20,7 +15,6 @@ import {
   CartState,
   ChatMessageItem,
   OrderPreview,
-  ToolEvent,
 } from "@/lib/api";
 
 const GENIE_PROMPTS = [
@@ -60,7 +54,6 @@ export function GenieAssistant({
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
-  const [expandedTraces, setExpandedTraces] = useState<Record<string, boolean>>({});
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -68,10 +61,6 @@ export function GenieAssistant({
       endRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, streaming, open]);
-
-  const toggleTrace = (msgId: string) => {
-    setExpandedTraces((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
-  };
 
   const sendMessage = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
@@ -160,25 +149,6 @@ export function GenieAssistant({
               } else if (data.tool === "add_to_cart" && data.status === "success") {
                 api.getCart(token).then(onCartSynced).catch(() => {});
               }
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id !== botId) return m;
-                  const evs: ToolEvent[] = [...(m.tool_events || [])];
-                  const idx = evs.findIndex(
-                    (e) => e.tool === data.tool && e.status === "running"
-                  );
-                  const updated: ToolEvent = {
-                    tool: data.tool,
-                    label: data.label,
-                    input: data.input,
-                    status: data.status,
-                    output_summary: data.output_summary,
-                  };
-                  if (idx >= 0) evs[idx] = updated;
-                  else evs.push(updated);
-                  return { ...m, tool_events: evs };
-                })
-              );
             } else if (currentEvent === "token") {
               setMessages((prev) =>
                 prev.map((m) =>
@@ -235,7 +205,7 @@ export function GenieAssistant({
           </div>
           <div>
             <h2 className="font-extrabold text-sm leading-tight">Twiggy Genie AI</h2>
-            <p className="text-[11px] text-white/70">LangGraph + Live MCP Tools</p>
+            <p className="text-[11px] text-white/70">Your Intelligent Food Assistant</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -290,8 +260,6 @@ export function GenieAssistant({
           </div>
         ) : (
           messages.map((m) => {
-            const traceOpen = !!expandedTraces[m.id];
-            const toolCount = m.tool_events?.length || 0;
             return (
               <div
                 key={m.id}
@@ -304,52 +272,6 @@ export function GenieAssistant({
                       : "bg-white border border-cream-200 text-charcoal-900 rounded-bl-sm"
                   }`}
                 >
-                  {/* Expandable Real MCP Execution Trace */}
-                  {m.role === "assistant" && toolCount > 0 && (
-                    <div className="mb-2.5 pb-2 border-b border-cream-200">
-                      <button
-                        type="button"
-                        onClick={() => toggleTrace(m.id)}
-                        className="w-full flex items-center justify-between text-[11px] font-bold text-charcoal-700 hover:text-brand-600"
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          <Terminal className="w-3.5 h-3.5 text-brand-500" />
-                          MCP Activity ({toolCount} tool call{toolCount > 1 ? "s" : ""})
-                        </span>
-                        {traceOpen ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-
-                      {traceOpen && (
-                        <div className="mt-2 space-y-1.5">
-                          {m.tool_events!.map((ev, idx) => (
-                            <div
-                              key={`${ev.tool}-${idx}`}
-                              className="p-2 rounded-xl bg-cream-50 border border-cream-200 text-[11px] space-y-0.5"
-                            >
-                              <div className="flex items-center gap-1.5 font-mono font-bold">
-                                {ev.status === "running" ? (
-                                  <Loader2 className="w-3 h-3 animate-spin text-brand-500" />
-                                ) : ev.status === "error" ? (
-                                  <AlertCircle className="w-3 h-3 text-red-600" />
-                                ) : (
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                )}
-                                <span>{ev.tool}</span>
-                              </div>
-                              <p className="text-charcoal-600">
-                                {ev.output_summary || ev.label}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
                   <div className="whitespace-pre-wrap">
                     {m.content || (streaming ? "Thinking..." : "")}
                   </div>
@@ -359,7 +281,7 @@ export function GenieAssistant({
                     m.recommended_dishes &&
                     m.recommended_dishes.length > 0 && (
                       <div className="mt-3 pt-2.5 border-t border-cream-200 space-y-1.5">
-                        {m.recommended_dishes.slice(0, 4).map((d) => (
+                        {m.recommended_dishes.map((d) => (
                           <div
                             key={d.id}
                             className="p-2 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-2"
@@ -367,7 +289,7 @@ export function GenieAssistant({
                             <div className="min-w-0">
                               <p className="font-bold text-charcoal-900 truncate">{d.name}</p>
                               <p className="text-[10px] text-charcoal-500">
-                                ₹{d.price} · Spice {d.spice_level}/5 · {d.restaurant_id}
+                                ₹{d.price} · Spice {d.spice_level}/5 · {d.restaurant_name ? `${d.restaurant_name} (${d.restaurant_id})` : d.restaurant_id}
                               </p>
                             </div>
                             <button

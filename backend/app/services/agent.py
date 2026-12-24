@@ -676,17 +676,20 @@ def _run_deterministic_langgraph(
             if rest_max_price is not None and d["price"] > rest_max_price:
                 continue
             filtered_rest_dishes.append(d)
-        state["recommended_dishes"] = filtered_rest_dishes[:6]
+        state["recommended_dishes"] = filtered_rest_dishes[:5]
         if not filtered_rest_dishes:
             state["reply"] = f"No matching dishes were found at {rest_obj['name']} ({rest_id})."
             return state
+        for d in filtered_rest_dishes[:5]:
+            d["restaurant_name"] = rest_obj["name"]
+            d["restaurant_rating"] = rest_obj["rating"]
         lines = [
             f"{idx}. {d['name']}\n"
             f"Price: ₹{d['price']}\n"
             f"Restaurant: {rest_obj['name']}\n"
             f"Rating: {rest_obj['rating']}\n"
             f"Spice Level: {d['spice_level']}/5"
-            for idx, d in enumerate(filtered_rest_dishes[:6], start=1)
+            for idx, d in enumerate(filtered_rest_dishes[:5], start=1)
         ]
         state["reply"] = f"Here are the dishes from {rest_obj['name']} ({rest_id}).\n\n" + "\n\n".join(lines)
         return state
@@ -796,6 +799,10 @@ def _run_deterministic_langgraph(
         "idli", "curry", "dal", "mutton", "prawn", "fish", "egg", "noodles",
         "manchurian", "upma", "poha", "roti", "naan", "paratha", "chole",
         "rajma", "sambar", "tikka", "kebab", "rasmalai", "gulab jamun",
+        "lobster", "crab", "shrimp", "sushi", "pizza", "burger", "pasta",
+        "momos", "sandwich", "wrap", "salad", "shawarma", "taco", "tacos",
+        "ramen", "steak", "salmon", "tuna", "duck", "waffle", "donut",
+        "cheesecake", "tiramisu",
     ]
     dish_keywords = [w for w in food_vocab if re.search(rf"\b{re.escape(w)}\b", low)]
     wants_dessert = any(w in low for w in ["dessert", "desserts", "sweet", "sweets", "cake", "gulab jamun", "rasmalai", "ice cream", "halwa", "kheer"])
@@ -900,7 +907,7 @@ def _run_deterministic_langgraph(
             f"Cuisine: {r['cuisine']}\n"
             f"Rating: {r['rating']}\n"
             f"Status: {'Open' if r['is_open'] else 'Closed'}\n"
-            f"Location: {(r.get('location') or r.get('area') or r['city'])}, {r['city']}\n"
+            f"City: {r['city']}\n"
             f"ETA: {r['estimated_eta_minutes']} min"
             for idx, r in enumerate(top_rests, start=1)
         ]
@@ -1013,15 +1020,39 @@ def _run_deterministic_langgraph(
     # Keep full ranked pool for multi-dish selection before cleaning _restaurant
     all_ranked_dishes = [dict(d) for d in candidate_dishes]
 
-    # Clean internal helper key before storing in state
+    # Select up to 5 dishes with diverse dish names first, preserving ranked order
+    diverse_selected: List[Dict[str, Any]] = []
+    seen_dish_names: set[str] = set()
+    seen_dish_ids: set[str] = set()
+    for d in candidate_dishes:
+        norm_name = (d.get("name") or "").strip().lower()
+        if norm_name not in seen_dish_names:
+            seen_dish_names.add(norm_name)
+            seen_dish_ids.add(d["id"])
+            diverse_selected.append(d)
+        if len(diverse_selected) >= 5:
+            break
+    if len(diverse_selected) < 5:
+        for d in candidate_dishes:
+            if d["id"] not in seen_dish_ids:
+                seen_dish_ids.add(d["id"])
+                diverse_selected.append(d)
+            if len(diverse_selected) >= 5:
+                break
+
+    # Clean internal helper key before storing in state, attaching verified restaurant metadata
     clean_dishes = []
     seen_rests = []
-    for d in candidate_dishes[:6]:
+    for d in diverse_selected:
         r_obj = d.pop("_restaurant", chosen_rest)
+        d["restaurant_name"] = r_obj["name"]
+        d["restaurant_rating"] = r_obj["rating"]
         if r_obj["id"] not in [x["id"] for x in seen_rests]:
             seen_rests.append(r_obj)
         clean_dishes.append(d)
-    for d in candidate_dishes[6:]:
+    for d in candidate_dishes:
+        if d["id"] in seen_dish_ids:
+            continue
         r_obj = d.pop("_restaurant", None)
         if r_obj and r_obj["id"] not in [x["id"] for x in seen_rests]:
             seen_rests.append(r_obj)
