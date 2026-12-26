@@ -27,6 +27,20 @@ def run_evals(limit: int = 40) -> dict:
         intents_path = ROOT / "data" / "raw" / "twiggy_genie_v1" / "intents.json"
         intents = json.loads(intents_path.read_text(encoding="utf-8"))[:limit]
 
+        from backend.app.config import get_settings
+
+        settings = get_settings()
+        gemini_status = "not_configured"
+        if settings.gemini_api_key and not settings.gemini_api_key.startswith("your-"):
+            try:
+                from google import genai
+
+                _gc = genai.Client(api_key=settings.gemini_api_key)
+                _gc.models.generate_content(model=settings.gemini_model, contents="ping")
+                gemini_status = "ok"
+            except Exception as exc:
+                gemini_status = f"unavailable ({type(exc).__name__}: {str(exc).splitlines()[0][:120]})"
+
         results = []
         for item in intents:
             prof = item["profile"]
@@ -133,6 +147,8 @@ def run_evals(limit: int = 40) -> dict:
 
             tokens = int((out.get("usage") or {}).get("total_tokens", 0) or 0)
             est_cost_usd = round((tokens / 1_000_000) * 0.30, 6)
+            mode_val = out.get("mode") or "unknown"
+            is_fallback = mode_val != "gemini_langgraph_mcp"
 
             results.append(
                 {
@@ -141,7 +157,8 @@ def run_evals(limit: int = 40) -> dict:
                     "diet": user.diet,
                     "allergens": ";".join(user.allergens),
                     "text": item["text"],
-                    "mode": out.get("mode"),
+                    "mode": mode_val,
+                    "is_fallback": is_fallback,
                     "model": out.get("model_name"),
                     "passed": passed,
                     "diet_violation": diet_violation,
@@ -154,15 +171,28 @@ def run_evals(limit: int = 40) -> dict:
                     "total_tokens": tokens,
                     "estimated_cost_usd": est_cost_usd,
                     "notes": ",".join(notes) if notes else "ok",
+                    "failure_reason": "" if passed else ", ".join(notes),
                 }
             )
 
         out_dir = ROOT / "evals"
         out_dir.mkdir(parents=True, exist_ok=True)
+        gemini_runs = sum(1 for r in results if not r["is_fallback"])
+        fallback_runs = sum(1 for r in results if r["is_fallback"])
+        total_cost = round(sum(r["estimated_cost_usd"] for r in results), 6)
+        api_cost_note = (
+            f"Measured from {sum(r['total_tokens'] for r in results)} Gemini tokens across {gemini_runs} LLM run(s)."
+            if gemini_runs > 0
+            else f"$0.000000 measured (0 Gemini tokens; {fallback_runs}/{len(results)} runs used langgraph_rule_fallback because Gemini API was {gemini_status})."
+        )
         summary = {
             "total": len(results),
             "passed": sum(1 for r in results if r["passed"]),
             "pass_rate": round(sum(1 for r in results if r["passed"]) / max(1, len(results)), 4),
+            "gemini_runs": gemini_runs,
+            "fallback_runs": fallback_runs,
+            "fallback_rate": round(fallback_runs / max(1, len(results)), 4),
+            "gemini_status": gemini_status,
             "diet_violations": sum(1 for r in results if r["diet_violation"]),
             "allergen_violations": sum(1 for r in results if r["allergen_violation"]),
             "budget_violations": sum(1 for r in results if r["budget_violation"]),
@@ -172,7 +202,8 @@ def run_evals(limit: int = 40) -> dict:
             ),
             "avg_tool_calls": round(sum(r["tool_calls"] for r in results) / max(1, len(results)), 2),
             "avg_latency_ms": round(sum(r["latency_ms"] for r in results) / max(1, len(results)), 1),
-            "total_estimated_cost_usd": round(sum(r["estimated_cost_usd"] for r in results), 6),
+            "total_estimated_cost_usd": total_cost,
+            "api_cost_note": api_cost_note,
             "mode_breakdown": {
                 m: sum(1 for r in results if r["mode"] == m) for m in sorted(set(r["mode"] for r in results))
             },
